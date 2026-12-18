@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/ProjetWCF_SystemExpertWebService
-          ref: cdad5527b6d5717510c2e55e1d0fbef9050f30ac
+          ref: 42fd21c66bec58d9c8d873b675bd912b40f7e813
           path: ProjetWCF_SystemExpertWebService
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
@@ -68,7 +68,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/ProjetWCF_SystemExpertWebService
-          ref: cdad5527b6d5717510c2e55e1d0fbef9050f30ac
+          ref: 42fd21c66bec58d9c8d873b675bd912b40f7e813
           path: ProjetWCF_SystemExpertWebService
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
@@ -121,7 +121,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/ProjetWCF_SystemExpertWebService
-          ref: cdad5527b6d5717510c2e55e1d0fbef9050f30ac
+          ref: 42fd21c66bec58d9c8d873b675bd912b40f7e813
           path: ProjetWCF_SystemExpertWebService
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:

@@ -27,3 +27,6 @@ Client web/PWA puis MAUI si preuve de faisabilité; modèle de présentation, ca
 - Chaque lot ci-dessous doit être découpé en PR courtes, vérifié par CI et accepté après démonstration.
 ## Coordination
 Global (proposé) : https://github.com/myc1986/APIWebServiceSystemExpertCSharp/blob/expert/roadmap-modernisation/tasks/roadmap-global.md
+
+## Actualisation 18/12/2026
+Q1/Q2 et parcours Q3 : intégration validée en démonstration Windows/macOS/Linux, persistance, origine IA, demande de réexamen humain et secours automatique. Onze langues UI disponibles; archives autonomes x64/ARM64 générées. Tests navigateur réels, accessibilité, comptes authentifiés, clients mobiles et signatures restent ouverts; pas de déploiement production.
