@@ -3,6 +3,9 @@ import json
 import os
 import subprocess
 import time
+from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
@@ -34,6 +37,25 @@ def ready(port, process):
     raise RuntimeError(f"Not ready: {port}")
 
 processes = []
+fake = None
+class FakeLLM(BaseHTTPRequestHandler):
+    quota = False
+    calls = 0
+    def do_POST(self):
+        FakeLLM.calls += 1
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        assert data["max_completion_tokens"] == 64
+        source = json.loads(data["messages"][1]["content"])
+        if FakeLLM.quota:
+            self.send_response(429)
+            self.end_headers()
+            return
+        reply = json.dumps({"choices":[{"message":{"content":json.dumps({"sourceId":source["SourceId"]})}}]}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type","application/json")
+        self.send_header("Content-Length",str(len(reply)))
+        self.end_headers()
+        self.wfile.write(reply)
 try:
     for folder, project, port in [
         (server, "modern/src/Expert.Server", 5080),
@@ -57,9 +79,18 @@ try:
     review = json.loads(call(5081, item + "/review")[1])
     assert review["candidate"] == "oui"
     assert call(5081, item + "/review", {"revision": review["revision"], "approve": True})[0] == 204
-    verified = json.loads(call(5081, "/questionnaire", {"text": "QUESTION E2E"})[1])
-    assert verified["outcome"] == "verified_history" and verified["answer"] == "oui"
-    assert verified["questionId"] == q["questionId"] and verified["verifiedAt"]
+    original = json.loads(call(5081, "/questionnaire/human-fallback/" + q["humanRequestId"])[1])
+    assert original["outcome"] == "resolved_human" and original["answer"] == "oui"
+    verified = json.loads(call(5081, "/questionnaire", {"text": "QUESTION E2E", "locale":"fr"})[1])
+    assert verified["outcome"] == "pending_human" and verified["answer"] is None
+    assert verified["questionId"] == q["questionId"] and verified["humanRequestId"]
+    fallback_path = "/questionnaire/human-fallback/" + verified["humanRequestId"]
+    assert json.loads(call(5081, fallback_path)[1])["answer"] is None
+    tasks = json.loads(call(5081, "/questionnaire/human-fallback")[1])
+    task = next(t for t in tasks if t["requestId"] == verified["humanRequestId"])
+    assert task["verifiedAnswer"] == "oui"
+    assert call(5081, fallback_path + "/resolve", {"revision":task["verifiedRevision"]})[0] == 204
+    assert json.loads(call(5081, fallback_path)[1])["answer"] == "oui"
     unknown = json.loads(call(5081, "/questionnaire", {"text": "Une question différente"})[1])
     assert unknown["outcome"] == "pending_human" and unknown["answer"] is None
     if os.environ.get("EXPERT_E2E_PERSIST") == "1":
@@ -67,14 +98,34 @@ try:
         processes[0].wait(timeout=15)
         project_dir = server / "modern/src/Expert.Server"
         assembly = project_dir / "bin/Release/net11.0/Expert.Server.dll"
-        processes[0] = subprocess.Popen(["dotnet", str(assembly)], cwd=project_dir, env=env)
+        fake = ThreadingHTTPServer(("127.0.0.1", 0), FakeLLM)
+        Thread(target=fake.serve_forever, daemon=True).start()
+        valid_until = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+        model_env = dict(env)
+        for key, value in {
+          "Id":"ci-local-mock", "Model":"synthetic-model", "Endpoint":f"http://127.0.0.1:{fake.server_port}/v1/chat/completions",
+          "Enabled":"true", "Local":"true", "ApprovedForHistorySelection":"true", "SupportedLocales__0":"fr",
+          "MaxBillableInputTokens":"4096","MaxOutputTokens":"64","PriceValidUntil":valid_until,
+          "BenchmarkValidUntil":valid_until,"Precision":"0.99","AbstentionRecall":"1","P95LatencyMs":"100",
+          "MedianInputTokens":"300","MedianOutputTokens":"20"
+        }.items():
+            model_env["Ai__Models__0__"+key]=value
+        processes[0] = subprocess.Popen(["dotnet", str(assembly)], cwd=project_dir, env=model_env)
         ready(5080, processes[0])
-        recovered = json.loads(call(5081, "/questionnaire", {"text": "Question E2E"})[1])
+        recovered = json.loads(call(5081, "/questionnaire", {"text": "Question E2E", "locale":"fr"})[1])
         assert recovered["questionId"] == q["questionId"]
         assert recovered["outcome"] == "verified_history" and recovered["answer"] == "oui"
-        print("Verified history survived API process restart")
+        assert FakeLLM.calls == 1
+        FakeLLM.quota = True
+        blocked = json.loads(call(5081, "/questionnaire", {"text": "QUESTION E2E","locale":"fr"})[1])
+        assert blocked["reason"] == "provider_quota" and blocked["answer"] is None and blocked["humanRequestId"]
+        assert FakeLLM.calls == 2
+        print("Verified history persisted, local mocked LLM selected reference, quota fallback verified")
     print("Verified history E2E across four repositories passed")
 finally:
+    if fake:
+        fake.shutdown()
+        fake.server_close()
     for proc in reversed(processes):
         if proc.poll() is None:
             proc.terminate()

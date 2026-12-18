@@ -1,22 +1,22 @@
 {
-  "schemaVersion": 3,
-  "stage": "local-verified-history-with-optional-postgres",
+  "schemaVersion": 4,
+  "stage": "local-hybrid-llm-router-demo",
   "sdk": "11.0.101",
   "components": [
     {
       "repository": "myc1986/APIQuestionnaireWebExpert",
       "role": "domain",
-      "revision": "51872a7e1bf738f7d1ba30a0980c5718b09937c2"
+      "revision": "b977b93e0cf3f4abc7eb669c5631cfe0fb7eee7e"
     },
     {
       "repository": "myc1986/APIWebServiceSystemExpertCSharp",
       "role": "http-contract-sdk",
-      "revision": "ad97cef621a451b28d240b4696a904bc3e8b6568"
+      "revision": "20584655e252061d1e6b87ce5d7d9cc5bef37943"
     },
     {
       "repository": "myc1986/ProjetWCF_SystemExpertWebService",
       "role": "local-api",
-      "revision": "2e32d773eb2fafc42573eba637784ad185c227e5"
+      "revision": "4405dbc1e1a4ace4da195d07a426b3912fa57990"
     },
     {
       "repository": "myc1986/QuestionnaireExpert",
@@ -24,5 +24,5 @@
       "revisionPolicy": "current CI checkout"
     }
   ],
-  "notes": "Chemin réponse humaine / révision / historique vérifié. PostgreSQL est une option de test locale avec migration de schéma isolée. Aucun import legacy ni auth de production."
+  "notes": "Catalogue LLM qualifié, budget zéro par défaut, secours humain et base durable configurable; LLM simulé uniquement dans CI."
 }

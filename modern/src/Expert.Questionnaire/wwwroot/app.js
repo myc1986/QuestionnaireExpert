@@ -26,8 +26,22 @@ ja:["ローカルモード","ユーザー","人間の専門家","人間のレビ
 ru:["Локальный режим","Пользователь","Эксперт-человек","Проверяющий","Вопрос ожидает ответа человека.","Ответ ожидает проверки человеком.","Ответ из проверенной истории","Источник","Проверить предложение","Подтвердить","Отклонить","Демо: это не аутентифицированные аккаунты.","Проверено"]
 };
 for(const language of Object.keys(words)) words[language].push(...extra[language]);
-const keys=["title","demo","language","create","question","send","list","refresh","answer","response","empty","success","error","mode","askMode","humanMode","reviewMode","pendingHuman","pendingReview","verified","source","inspect","approve","reject","reviewWarning","asOf"];
-let lang="fr", mode="ask", questions=[], statusKey="", lastResult=null;
+const budgetWords={
+fr:["Traitement humain","Crédit IA insuffisant. La demande est transmise à un humain.","IA indisponible ou aucune source confirmée. Traitement humain.","Consulter l'avancement","Réponse humaine vérifiée","Demandes de secours IA","Envoyer cette réponse vérifiée","Demande"],
+en:["Human handling","AI credit insufficient. The request has been assigned to a human.","AI unavailable or no source confirmed. Human handling.","Check status","Verified human answer","AI fallback requests","Send this verified answer","Request"],
+es:["Atención humana","Crédito IA insuficiente. Solicitud enviada a una persona.","IA no disponible o fuente sin confirmar. Atención humana.","Consultar estado","Respuesta humana verificada","Solicitudes derivadas","Enviar respuesta verificada","Solicitud"],
+pt:["Atendimento humano","Crédito de IA insuficiente. Pedido encaminhado a uma pessoa.","IA indisponível ou sem fonte confirmada. Atendimento humano.","Consultar estado","Resposta humana verificada","Pedidos encaminhados","Enviar resposta verificada","Pedido"],
+de:["Menschliche Bearbeitung","KI-Guthaben unzureichend. Anfrage an Menschen weitergeleitet.","KI nicht verfügbar oder keine bestätigte Quelle. Menschliche Bearbeitung.","Status prüfen","Geprüfte menschliche Antwort","Weitergeleitete Anfragen","Geprüfte Antwort senden","Anfrage"],
+it:["Gestione umana","Credito IA insufficiente. Richiesta inviata a una persona.","IA non disponibile o fonte non confermata. Gestione umana.","Controlla stato","Risposta umana verificata","Richieste inoltrate","Invia risposta verificata","Richiesta"],
+ar:["معالجة بشرية","رصيد الذكاء الاصطناعي غير كافٍ. تم تحويل الطلب إلى إنسان.","الذكاء الاصطناعي غير متاح أو المصدر غير مؤكد. معالجة بشرية.","التحقق من الحالة","إجابة بشرية موثقة","الطلبات المحولة","إرسال الإجابة الموثقة","الطلب"],
+zh:["人工处理","AI 额度不足。请求已转交人工。","AI 不可用或未确认来源。转交人工处理。","查看状态","已验证的人工回答","AI 转交请求","发送已验证回答","请求"],
+hi:["मानव द्वारा निपटान","AI क्रेडिट अपर्याप्त। अनुरोध मानव को सौंपा गया।","AI अनुपलब्ध या स्रोत अपुष्ट। मानव निपटान।","स्थिति देखें","सत्यापित मानव उत्तर","AI से भेजे गए अनुरोध","सत्यापित उत्तर भेजें","अनुरोध"],
+ja:["人間による対応","AI クレジット不足。人間に依頼しました。","AI が利用できないか出典が未確認です。人間が対応します。","状況を確認","確認済みの人間の回答","AI からの引き継ぎ","確認済み回答を送信","依頼"],
+ru:["Обработка человеком","Недостаточно кредитов ИИ. Запрос передан человеку.","ИИ недоступен или источник не подтверждён. Обработка человеком.","Проверить статус","Проверенный ответ человека","Переданные запросы ИИ","Отправить проверенный ответ","Запрос"]
+};
+for(const language of Object.keys(words)) words[language].push(...budgetWords[language]);
+const keys=["title","demo","language","create","question","send","list","refresh","answer","response","empty","success","error","mode","askMode","humanMode","reviewMode","pendingHuman","pendingReview","verified","source","inspect","approve","reject","reviewWarning","asOf","humanHandling","noCredit","aiUnavailable","checkStatus","humanVerified","fallbackTasks","humanSend","requestId"];
+let lang="fr", mode="ask", questions=[], fallbackTasks=[], statusKey="", lastResult=null, currentRequestId=null;
 const t=k=>words[lang][keys.indexOf(k)]||words.fr[keys.indexOf(k)];
 const status=k=>{statusKey=k;document.querySelector("#status").textContent=k?t(k):"";};
 async function request(path,body) {
@@ -40,12 +54,24 @@ function textButton(key,action){const button=textElement("button",t(key));button
 function renderResult(){
   const target=document.querySelector("#result");target.replaceChildren();
   if(!lastResult)return;
-  if(lastResult.outcome==="verified_history"&&lastResult.answer&&lastResult.verifiedAt){
-    target.append(textElement("h3",t("verified")),textElement("p",lastResult.answer),
+  if((lastResult.outcome==="verified_history"||lastResult.outcome==="resolved_human")&&lastResult.answer&&lastResult.verifiedAt){
+    target.append(textElement("h3",t(lastResult.outcome==="resolved_human"?"humanVerified":"verified")),textElement("p",lastResult.answer),
       textElement("p",t("source")+": "+lastResult.questionId),
       textElement("p",t("asOf")+": "+new Intl.DateTimeFormat(lang,{dateStyle:"medium",timeStyle:"short"}).format(new Date(lastResult.verifiedAt))));
   } else {
-    target.append(textElement("p",t(lastResult.outcome==="pending_verification"?"pendingReview":"pendingHuman")));
+    const reason=lastResult.reason;
+    target.append(textElement("p",t(reason==="insufficient_credit"||reason==="provider_quota"?"noCredit":reason&&reason!=="no_verified_source"?"aiUnavailable":lastResult.outcome==="pending_verification"?"pendingReview":"pendingHuman")));
+    if(currentRequestId){
+      target.append(textElement("p",t("requestId")+": "+currentRequestId));
+      const check=textButton("checkStatus",async ()=>{
+        check.disabled=true;
+        try{
+          const received=await request("/questionnaire/human-fallback/"+encodeURIComponent(currentRequestId));
+          if(received.outcome==="resolved_human") lastResult=received;
+          renderResult();
+        }catch{status("error");}finally{check.disabled=false;}
+      });target.append(check);
+    }
   }
 }
 function render(){
@@ -54,7 +80,7 @@ function render(){
   document.querySelector("#ask-panel").hidden=mode!=="ask";
   document.querySelector("#queue-panel").hidden=mode==="ask";
   const displayed=questions.filter(q=>mode==="human"?q.state==="pending_human":mode==="review"?q.state==="pending_verification":false);
-  if(!displayed.length)target.append(textElement("p",t("empty")));
+  if(!displayed.length && (mode!=="human"||!fallbackTasks.length))target.append(textElement("p",t("empty")));
   for(const q of displayed){
     const article=document.createElement("article");article.append(textElement("p",q.text));
     if(mode==="human"){
@@ -76,10 +102,29 @@ function render(){
     }
     target.append(article);
   }
+  if(mode==="human"&&fallbackTasks.length){
+    target.append(textElement("h3",t("fallbackTasks")));
+    for(const task of fallbackTasks){
+      const article=document.createElement("article");
+      article.append(textElement("p",task.question),textElement("p",t(task.reason==="insufficient_credit"||task.reason==="provider_quota"?"noCredit":"aiUnavailable")),textElement("p",task.verifiedAnswer));
+      const send=textButton("humanSend",async ()=>{
+        send.disabled=true;
+        try{await request("/questionnaire/human-fallback/"+encodeURIComponent(task.requestId)+"/resolve",{revision:task.verifiedRevision});await refresh();status("success");}
+        catch{status("error");send.disabled=false;}
+      });
+      article.append(send);target.append(article);
+    }
+  }
 }
-async function refresh(){if(mode!=="ask")questions=await request("/questionnaire");render();}
+async function refresh(){
+  if(mode!=="ask"){
+    questions=await request("/questionnaire");
+    if(mode==="human")fallbackTasks=await request("/questionnaire/human-fallback");
+  }
+  render();
+}
 document.querySelector("#lang").addEventListener("change",e=>{lang=words[e.target.value]?e.target.value:"fr";document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));document.title=t("title");status(statusKey);render();});
 document.querySelector("#mode").addEventListener("change",e=>{mode=e.target.value;status("");render();refresh().catch(()=>status("error"));});
 document.querySelector("#refresh").addEventListener("click",()=>refresh().catch(()=>status("error")));
-document.querySelector("#create").addEventListener("submit",async e=>{e.preventDefault();const button=e.target.querySelector("button"),input=document.querySelector("#text");button.disabled=true;status("");try{lastResult=await request("/questionnaire",{text:input.value});input.value="";renderResult();}catch{lastResult=null;renderResult();status("error");}finally{button.disabled=false;}});
+document.querySelector("#create").addEventListener("submit",async e=>{e.preventDefault();const button=e.target.querySelector("button"),input=document.querySelector("#text");button.disabled=true;status("");try{lastResult=await request("/questionnaire",{text:input.value,locale:lang});currentRequestId=lastResult.humanRequestId||null;input.value="";renderResult();}catch{lastResult=null;currentRequestId=null;renderResult();status("error");}finally{button.disabled=false;}});
 render();
