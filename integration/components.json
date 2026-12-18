@@ -1,12 +1,12 @@
 {
-  "schemaVersion": 2,
-  "stage": "local-verified-history-demonstration",
+  "schemaVersion": 3,
+  "stage": "local-verified-history-with-optional-postgres",
   "sdk": "11.0.101",
   "components": [
     {
       "repository": "myc1986/APIQuestionnaireWebExpert",
       "role": "domain",
-      "revision": "84a4e48c8e640d96a4efd5d4e8e47800469a9780"
+      "revision": "51872a7e1bf738f7d1ba30a0980c5718b09937c2"
     },
     {
       "repository": "myc1986/APIWebServiceSystemExpertCSharp",
@@ -16,7 +16,7 @@
     {
       "repository": "myc1986/ProjetWCF_SystemExpertWebService",
       "role": "local-api",
-      "revision": "2cc2a672122b26bb18bd807de113dbea2fed2fd9"
+      "revision": "2e32d773eb2fafc42573eba637784ad185c227e5"
     },
     {
       "repository": "myc1986/QuestionnaireExpert",
@@ -24,5 +24,5 @@
       "revisionPolicy": "current CI checkout"
     }
   ],
-  "notes": "Chemin réponse humaine / révision / historique vérifié. La CI épingle les trois dépendances; le SHA du questionnaire est celui de l'exécution. Pas de release production."
+  "notes": "Chemin réponse humaine / révision / historique vérifié. PostgreSQL est une option de test locale avec migration de schéma isolée. Aucun import legacy ni auth de production."
 }

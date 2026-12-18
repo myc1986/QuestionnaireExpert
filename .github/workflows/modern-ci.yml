@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/APIQuestionnaireWebExpert
-          ref: 84a4e48c8e640d96a4efd5d4e8e47800469a9780
+          ref: 51872a7e1bf738f7d1ba30a0980c5718b09937c2
           path: APIQuestionnaireWebExpert
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/ProjetWCF_SystemExpertWebService
-          ref: 2cc2a672122b26bb18bd807de113dbea2fed2fd9
+          ref: 2e32d773eb2fafc42573eba637784ad185c227e5
           path: ProjetWCF_SystemExpertWebService
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
@@ -44,7 +44,7 @@ jobs:
       - run: python -m unittest discover -s tests -v
         working-directory: QuestionnaireExpert/installer
   package:
-    needs: verify
+    needs: [verify, postgres-integration]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     strategy:
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/APIQuestionnaireWebExpert
-          ref: 84a4e48c8e640d96a4efd5d4e8e47800469a9780
+          ref: 51872a7e1bf738f7d1ba30a0980c5718b09937c2
           path: APIQuestionnaireWebExpert
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -68,7 +68,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/ProjetWCF_SystemExpertWebService
-          ref: 2cc2a672122b26bb18bd807de113dbea2fed2fd9
+          ref: 2e32d773eb2fafc42573eba637784ad185c227e5
           path: ProjetWCF_SystemExpertWebService
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
@@ -84,3 +84,51 @@ jobs:
           name: expert-demo-${{ matrix.rid }}
           path: dist/
           if-no-files-found: error
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: expert_test
+          POSTGRES_PASSWORD: synthetic_test_only
+          POSTGRES_DB: expert_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U expert_test -d expert_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      EXPERT_TEST_DATABASE: Host=127.0.0.1;Port=5432;Database=expert_test;Username=expert_test;Password=synthetic_test_only
+      ConnectionStrings__ExpertHistory: Host=127.0.0.1;Port=5432;Database=expert_test;Username=expert_test;Password=synthetic_test_only
+      EXPERT_E2E_PERSIST: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: QuestionnaireExpert
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: myc1986/APIQuestionnaireWebExpert
+          ref: 51872a7e1bf738f7d1ba30a0980c5718b09937c2
+          path: APIQuestionnaireWebExpert
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: myc1986/APIWebServiceSystemExpertCSharp
+          ref: ad97cef621a451b28d240b4696a904bc3e8b6568
+          path: APIWebServiceSystemExpertCSharp
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: myc1986/ProjetWCF_SystemExpertWebService
+          ref: 2e32d773eb2fafc42573eba637784ad185c227e5
+          path: ProjetWCF_SystemExpertWebService
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '11.0.101'
+      - run: dotnet run --project modern/tests/Expert.Postgres.Tests -c Release
+        working-directory: ProjetWCF_SystemExpertWebService
+      - run: dotnet build modern/src/Expert.Questionnaire -c Release
+        working-directory: QuestionnaireExpert
+      - run: python modern/tests/e2e.py
+        working-directory: QuestionnaireExpert

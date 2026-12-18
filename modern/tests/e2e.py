@@ -39,8 +39,9 @@ try:
         (server, "modern/src/Expert.Server", 5080),
         (root, "modern/src/Expert.Questionnaire", 5081),
     ]:
-        proc = subprocess.Popen(["dotnet", "run", "--project", project,
-                                 "-c", "Release", "--no-build"], cwd=folder, env=env)
+        project_dir = folder / project
+        assembly = project_dir / "bin" / "Release" / "net11.0" / (project_dir.name + ".dll")
+        proc = subprocess.Popen(["dotnet", str(assembly)], cwd=project_dir, env=env)
         processes.append(proc)
         ready(port, proc)
     assert b"Questionnaire Expert" in call(5081, "/")[1]
@@ -50,7 +51,7 @@ try:
     assert q["outcome"] == "pending_human" and q["answer"] is None
     item = "/questionnaire/" + q["questionId"]
     assert call(5081, item + "/answer", {"text": "oui"})[0] == 204
-    assert json.loads(call(5081, "/questionnaire")[1])[0]["answer"] is None
+    assert next(x for x in json.loads(call(5081, "/questionnaire")[1]) if x["id"] == q["questionId"])["answer"] is None
     pending = json.loads(call(5081, "/questionnaire", {"text": "QUESTION E2E"})[1])
     assert pending["outcome"] == "pending_verification" and pending["answer"] is None
     review = json.loads(call(5081, item + "/review")[1])
@@ -61,6 +62,17 @@ try:
     assert verified["questionId"] == q["questionId"] and verified["verifiedAt"]
     unknown = json.loads(call(5081, "/questionnaire", {"text": "Une question différente"})[1])
     assert unknown["outcome"] == "pending_human" and unknown["answer"] is None
+    if os.environ.get("EXPERT_E2E_PERSIST") == "1":
+        processes[0].terminate()
+        processes[0].wait(timeout=15)
+        project_dir = server / "modern/src/Expert.Server"
+        assembly = project_dir / "bin/Release/net11.0/Expert.Server.dll"
+        processes[0] = subprocess.Popen(["dotnet", str(assembly)], cwd=project_dir, env=env)
+        ready(5080, processes[0])
+        recovered = json.loads(call(5081, "/questionnaire", {"text": "Question E2E"})[1])
+        assert recovered["questionId"] == q["questionId"]
+        assert recovered["outcome"] == "verified_history" and recovered["answer"] == "oui"
+        print("Verified history survived API process restart")
     print("Verified history E2E across four repositories passed")
 finally:
     for proc in reversed(processes):
