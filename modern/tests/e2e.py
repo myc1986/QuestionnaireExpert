@@ -114,11 +114,11 @@ try:
         ready(5080, processes[0])
         recovered = json.loads(call(5081, "/questionnaire", {"text": "Question E2E", "locale":"fr"})[1])
         assert recovered["questionId"] == q["questionId"]
-        assert recovered["outcome"] == "verified_history" and recovered["answer"] == "oui"
+        assert recovered["outcome"] == "verified_history" and recovered["answer"] == "oui", recovered
         assert FakeLLM.calls == 1
         FakeLLM.quota = True
         blocked = json.loads(call(5081, "/questionnaire", {"text": "QUESTION E2E","locale":"fr"})[1])
-        assert blocked["reason"] == "provider_quota" and blocked["answer"] is None and blocked["humanRequestId"]
+        assert blocked["reason"] == "provider_quota" and blocked["answer"] is None and blocked["humanRequestId"], blocked
         assert FakeLLM.calls == 2
         print("Verified history persisted, local mocked LLM selected reference, quota fallback verified")
     print("Verified history E2E across four repositories passed")
