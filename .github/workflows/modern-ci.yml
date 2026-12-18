@@ -20,17 +20,17 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/APIQuestionnaireWebExpert
-          ref: bbbd91b2a96750eb3791c5c45a48e4a37425dbda
+          ref: 84a4e48c8e640d96a4efd5d4e8e47800469a9780
           path: APIQuestionnaireWebExpert
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/APIWebServiceSystemExpertCSharp
-          ref: 4d5e84e28bf345843e428917a33266e87aaf7b73
+          ref: ad97cef621a451b28d240b4696a904bc3e8b6568
           path: APIWebServiceSystemExpertCSharp
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/ProjetWCF_SystemExpertWebService
-          ref: 6c069699e7603490bf1fddaa81e1211d93b1d54d
+          ref: 2cc2a672122b26bb18bd807de113dbea2fed2fd9
           path: ProjetWCF_SystemExpertWebService
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
@@ -58,17 +58,17 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/APIQuestionnaireWebExpert
-          ref: bbbd91b2a96750eb3791c5c45a48e4a37425dbda
+          ref: 84a4e48c8e640d96a4efd5d4e8e47800469a9780
           path: APIQuestionnaireWebExpert
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/APIWebServiceSystemExpertCSharp
-          ref: 4d5e84e28bf345843e428917a33266e87aaf7b73
+          ref: ad97cef621a451b28d240b4696a904bc3e8b6568
           path: APIWebServiceSystemExpertCSharp
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/ProjetWCF_SystemExpertWebService
-          ref: 6c069699e7603490bf1fddaa81e1211d93b1d54d
+          ref: 2cc2a672122b26bb18bd807de113dbea2fed2fd9
           path: ProjetWCF_SystemExpertWebService
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:

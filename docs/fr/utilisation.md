@@ -1,7 +1,2 @@
-# Manuel utilisateur du prototype
-1. Ouvrir le questionnaire local, sélectionner une langue dans le menu (français par défaut).
-2. Saisir une question (max. 2 000 caractères), cliquer Envoyer. Consulter la liste des 50 premières questions.
-3. Pour une question sans réponse, saisir un texte (max. 8 000 caractères), cliquer Répondre. Le prototype affiche le résultat.
-4. Actualiser pour récupérer l'état. Un doublon ou une seconde réponse provoque un message d'erreur générique.
-5. L'état disparaît au redémarrage du moteur. Ne pas utiliser de données réelles et ne pas ouvrir sur Internet.
-Le prototype ne couvre pas les fonctions historiques SOAP/ASMX, les permissions, l'inférence, l'installation native ni l'intégralité des langues de documentation.
+# Manuel utilisateur — réponses vérifiées
+Le mode Utilisateur pose une question. Si une réponse humaine vérifiée à cette question existe dans l'historique, le système restitue exactement le texte validé, identifiant source et date de vérification. Sinon la question rejoint une file humaine (ou reste en attente de vérification); aucune réponse n'est inventée. Le mode Expert humain montre les questions en attente et permet une proposition. Le mode Réviseur humain permet d'examiner puis valider/rejeter la révision précise. Une proposition rejetée revient dans la file humaine. Tester à nouveau la même question pour retrouver le texte vérifié. Les modes locaux ne sont pas authentifiés; ils illustrent seulement le workflow et ne prouvent pas l'identité ni la séparation des rôles. Prototype local à données volatiles, ne jamais exposer en réseau ou utiliser des données personnelles. Le rapprochement initial est exact après normalisation Unicode et casse; des reformulations non reconnues sont envoyées aux humains. La future IA sémantique devra citer les sources et s'abstenir si elles ne suffisent pas.

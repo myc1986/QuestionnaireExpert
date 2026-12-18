@@ -47,10 +47,21 @@ try:
     status, data = call(5081, "/questionnaire", {"text": "Question E2E"})
     assert status == 200
     q = json.loads(data)
-    assert call(5081, f"/questionnaire/{q['id']}/answer", {"text": "oui"})[0] == 204
-    assert json.loads(call(5081, "/questionnaire")[1])[0]["answer"] == "oui"
-    assert call(5081, "/questionnaire", {"text": "QUESTION E2E"})[0] == 409
-    print("Four repository E2E passed")
+    assert q["outcome"] == "pending_human" and q["answer"] is None
+    item = "/questionnaire/" + q["questionId"]
+    assert call(5081, item + "/answer", {"text": "oui"})[0] == 204
+    assert json.loads(call(5081, "/questionnaire")[1])[0]["answer"] is None
+    pending = json.loads(call(5081, "/questionnaire", {"text": "QUESTION E2E"})[1])
+    assert pending["outcome"] == "pending_verification" and pending["answer"] is None
+    review = json.loads(call(5081, item + "/review")[1])
+    assert review["candidate"] == "oui"
+    assert call(5081, item + "/review", {"revision": review["revision"], "approve": True})[0] == 204
+    verified = json.loads(call(5081, "/questionnaire", {"text": "QUESTION E2E"})[1])
+    assert verified["outcome"] == "verified_history" and verified["answer"] == "oui"
+    assert verified["questionId"] == q["questionId"] and verified["verifiedAt"]
+    unknown = json.loads(call(5081, "/questionnaire", {"text": "Une question différente"})[1])
+    assert unknown["outcome"] == "pending_human" and unknown["answer"] is None
+    print("Verified history E2E across four repositories passed")
 finally:
     for proc in reversed(processes):
         if proc.poll() is None:

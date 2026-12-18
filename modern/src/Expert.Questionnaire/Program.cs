@@ -37,9 +37,13 @@ app.MapGet("/health/live", () => Results.Ok(new { status = "live" }));
 app.MapGet("/questionnaire", async (ExpertClient client, CancellationToken ct) =>
     await Proxy(async () => Results.Ok(await client.ListAsync(cancellationToken: ct))));
 app.MapPost("/questionnaire", async (CreateQuestion request, ExpertClient client, CancellationToken ct) =>
-    await Proxy(async () => Results.Ok(await client.CreateAsync(request.Text, ct))));
+    await Proxy(async () => Results.Ok(await client.AskAsync(request.Text, ct))));
 app.MapPost("/questionnaire/{id:guid}/answer", async (Guid id, AddAnswer request, ExpertClient client, CancellationToken ct) =>
     await Proxy(async () => { await client.AnswerAsync(id, request.Text, ct); return Results.NoContent(); }));
+app.MapGet("/questionnaire/{id:guid}/review", async (Guid id, ExpertClient client, CancellationToken ct) =>
+    await Proxy(async () => { var candidate = await client.GetReviewCandidateAsync(id, ct); return candidate is null ? Results.NotFound() : Results.Ok(candidate); }));
+app.MapPost("/questionnaire/{id:guid}/review", async (Guid id, ReviewDecision request, ExpertClient client, CancellationToken ct) =>
+    await Proxy(async () => { await client.ReviewAsync(id, request.Revision, request.Approve, ct); return Results.NoContent(); }));
 app.Run();
 
 static async Task<IResult> Proxy(Func<Task<IResult>> work)

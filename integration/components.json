@@ -1,28 +1,28 @@
 {
-  "schemaVersion": 1,
-  "stage": "local-demonstration",
+  "schemaVersion": 2,
+  "stage": "local-verified-history-demonstration",
   "sdk": "11.0.101",
   "components": [
     {
       "repository": "myc1986/APIQuestionnaireWebExpert",
       "role": "domain",
-      "revision": "bbbd91b2a96750eb3791c5c45a48e4a37425dbda"
+      "revision": "84a4e48c8e640d96a4efd5d4e8e47800469a9780"
     },
     {
       "repository": "myc1986/APIWebServiceSystemExpertCSharp",
       "role": "http-contract-sdk",
-      "revision": "4d5e84e28bf345843e428917a33266e87aaf7b73"
+      "revision": "ad97cef621a451b28d240b4696a904bc3e8b6568"
     },
     {
       "repository": "myc1986/ProjetWCF_SystemExpertWebService",
       "role": "local-api",
-      "revision": "6c069699e7603490bf1fddaa81e1211d93b1d54d"
+      "revision": "2cc2a672122b26bb18bd807de113dbea2fed2fd9"
     },
     {
       "repository": "myc1986/QuestionnaireExpert",
       "role": "web-questionnaire",
-      "revision": "865812fee592bd3c412c34bd9b8994e64c63f8b4"
+      "revisionPolicy": "current CI checkout"
     }
   ],
-  "notes": "Révisions de la première tranche intégrée; manifeste préparatoire au dépôt central; pas de release de production."
+  "notes": "Chemin réponse humaine / révision / historique vérifié. La CI épingle les trois dépendances; le SHA du questionnaire est celui de l'exécution. Pas de release production."
 }

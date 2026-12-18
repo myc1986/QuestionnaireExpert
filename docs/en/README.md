@@ -1,2 +1,2 @@
-# Local demo user guide
-Start the local server and questionnaire in Development mode; open http://127.0.0.1:5081. Choose a language, submit a question, and add an answer to an unanswered question. Refresh to see the list. Data is volatile; do not use real or personal data. French documentation is authoritative. Full documentation translations are pending.
+# Verified history — demo user guide
+Start the local server and questionnaire in Development mode; open http://127.0.0.1:5081. In User mode, ask a question: the system returns a verbatim verified historical answer with source ID and verification date, or queues the question. In Human expert mode submit a candidate; in Human reviewer mode review, approve or reject that exact revision. Unverified candidates never appear as an automated answer. Modes are not authenticated; use only synthetic data. Matching is exact after normalization, and data is in memory. French documentation is authoritative.
