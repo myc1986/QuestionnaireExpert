@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Expert — Questionnaire</title>
+  <link rel="stylesheet" href="app.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+<main>
+<header><div><h1 data-i18n="title">Questionnaire Expert</h1><p data-i18n="demo">Démonstration locale — données non persistantes.</p></div><label><span data-i18n="language">Langue</span> <select id="lang"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="ar">العربية</option><option value="zh">中文</option><option value="hi">हिन्दी</option><option value="ja">日本語</option><option value="ru">Русский</option></select></label></header>
+<section><h2 data-i18n="create">Poser une question</h2><form id="create"><label for="text" data-i18n="question">Question</label><textarea id="text" required maxlength="2000" rows="3"></textarea><button data-i18n="send">Envoyer</button></form></section>
+<p id="status" role="status" aria-live="polite"></p>
+<section><div class="section-head"><h2 data-i18n="list">Questions</h2><button id="refresh" type="button" class="secondary" data-i18n="refresh">Actualiser</button></div><div id="questions"></div></section>
+</main>
+</body>
+</html>
