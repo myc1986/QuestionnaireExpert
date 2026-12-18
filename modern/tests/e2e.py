@@ -41,11 +41,14 @@ fake = None
 class FakeLLM(BaseHTTPRequestHandler):
     quota = False
     calls = 0
+    slow = False
     def do_POST(self):
         FakeLLM.calls += 1
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         assert data["max_completion_tokens"] == 64
         source = json.loads(data["messages"][1]["content"])
+        if FakeLLM.slow:
+            time.sleep(2)
         if FakeLLM.quota:
             self.send_response(429)
             self.end_headers()
@@ -55,7 +58,8 @@ class FakeLLM(BaseHTTPRequestHandler):
         self.send_header("Content-Type","application/json")
         self.send_header("Content-Length",str(len(reply)))
         self.end_headers()
-        self.wfile.write(reply)
+        try: self.wfile.write(reply)
+        except (BrokenPipeError, ConnectionResetError): pass
 try:
     for folder, project, port in [
         (server, "modern/src/Expert.Server", 5080),
@@ -101,7 +105,7 @@ try:
         fake = ThreadingHTTPServer(("127.0.0.1", 0), FakeLLM)
         Thread(target=fake.serve_forever, daemon=True).start()
         valid_until = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
-        model_env = dict(env)
+        model_env = dict(env, Ai__MaximumProcessingMilliseconds="500")
         for key, value in {
           "Id":"ci-local-mock", "Model":"synthetic-model", "Endpoint":f"http://127.0.0.1:{fake.server_port}/v1/chat/completions",
           "Enabled":"true", "Local":"true", "ApprovedForHistorySelection":"true", "SupportedLocales__0":"fr",
@@ -116,10 +120,29 @@ try:
         assert recovered["questionId"] == q["questionId"]
         assert recovered["outcome"] == "verified_history" and recovered["answer"] == "oui", recovered
         assert FakeLLM.calls == 1
+        assert recovered["origin"] == "ai_from_verified_human" and recovered["sourceRevision"] == review["revision"]
+        reexam = json.loads(call(5081, "/questionnaire/human-reassessment", {"questionId":recovered["questionId"],"sourceRevision":recovered["sourceRevision"]})[1])
+        assert reexam["outcome"] == "pending_human" and reexam["answer"] is None
+        reexam_path = "/questionnaire/human-reassessment/" + reexam["requestId"]
+        assert call(5081, reexam_path+"/answer", {"text":"Nouvelle réponse de l’expert humain"})[0]==204
+        waiting = json.loads(call(5081, reexam_path)[1])
+        assert waiting["outcome"]=="pending_verification" and waiting["answer"] is None
+        task = next(x for x in json.loads(call(5081, "/questionnaire/human-reassessment")[1]) if x["requestId"]==reexam["requestId"])
+        assert call(5081,reexam_path+"/review",{"revision":str(__import__("uuid").uuid4()),"approve":True})[0]==409
+        assert call(5081,reexam_path+"/review",{"revision":task["revision"],"approve":True})[0]==204
+        resolved=json.loads(call(5081,reexam_path)[1])
+        assert resolved["outcome"]=="resolved_human" and resolved["answer"]=="Nouvelle réponse de l’expert humain" and resolved["origin"]=="verified_human"
+        assert FakeLLM.calls == 1
         FakeLLM.quota = True
         blocked = json.loads(call(5081, "/questionnaire", {"text": "QUESTION E2E","locale":"fr"})[1])
         assert blocked["reason"] == "provider_quota" and blocked["answer"] is None and blocked["humanRequestId"], blocked
         assert FakeLLM.calls == 2
+        FakeLLM.quota = False
+        FakeLLM.slow = True
+        timed = json.loads(call(5081, "/questionnaire", {"text":"Question E2E","locale":"fr"})[1])
+        assert timed["reason"]=="provider_timeout" and timed["answer"] is None and timed["humanRequestId"], timed
+        assert FakeLLM.calls == 3
+        print("AI disclosure, new verified human reassessment without model call, timeout fallback passed")
         print("Verified history persisted, local mocked LLM selected reference, quota fallback verified")
     print("Verified history E2E across four repositories passed")
 finally:

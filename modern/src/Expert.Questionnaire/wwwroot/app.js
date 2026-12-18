@@ -40,8 +40,10 @@ ja:["人間による対応","AI クレジット不足。人間に依頼しまし
 ru:["Обработка человеком","Недостаточно кредитов ИИ. Запрос передан человеку.","ИИ недоступен или источник не подтверждён. Обработка человеком.","Проверить статус","Проверенный ответ человека","Переданные запросы ИИ","Отправить проверенный ответ","Запрос"]
 };
 for(const language of Object.keys(words)) words[language].push(...budgetWords[language]);
-const keys=["title","demo","language","create","question","send","list","refresh","answer","response","empty","success","error","mode","askMode","humanMode","reviewMode","pendingHuman","pendingReview","verified","source","inspect","approve","reject","reviewWarning","asOf","humanHandling","noCredit","aiUnavailable","checkStatus","humanVerified","fallbackTasks","humanSend","requestId"];
-let lang="fr", mode="ask", questions=[], fallbackTasks=[], statusKey="", lastResult=null, currentRequestId=null;
+const reassessmentWords={"fr":["Traitée par une IA à partir d'une réponse humaine vérifiée à la même question","Demander une nouvelle réponse humaine","Réexamens humains","Délai IA dépassé. La demande est transmise à un humain."],"en":["Processed by AI using a verified human answer to the same question","Request a new human answer","Human reassessments","AI deadline exceeded. A human will handle the request."],"es":["Procesada por IA usando una respuesta humana verificada a la misma pregunta","Solicitar una nueva respuesta humana","Reevaluaciones humanas","Tiempo de IA agotado. La solicitud pasa a una persona."],"pt":["Processada por IA com uma resposta humana verificada à mesma pergunta","Pedir uma nova resposta humana","Reavaliações humanas","Prazo da IA excedido. Pedido encaminhado a uma pessoa."],"de":["Durch KI anhand einer geprüften menschlichen Antwort auf dieselbe Frage verarbeitet","Neue menschliche Antwort anfordern","Menschliche Neubewertungen","KI-Zeitlimit überschritten. Ein Mensch übernimmt."],"it":["Elaborata dall'IA sulla base di una risposta umana verificata alla stessa domanda","Richiedi una nuova risposta umana","Rivalutazioni umane","Tempo IA scaduto. La richiesta passa a una persona."],"ar":["عالج الذكاء الاصطناعي الطلب بناءً على إجابة بشرية موثقة عن السؤال نفسه","اطلب إجابة بشرية جديدة","إعادة التقييم البشري","انتهت مهلة الذكاء الاصطناعي. سيعالج إنسان الطلب."],"zh":["AI 根据同一问题的已验证人工回答处理","请求新的人工回答","人工复核","AI 处理超时，已转交人工。"],"hi":["उसी प्रश्न के सत्यापित मानव उत्तर के आधार पर AI द्वारा संसाधित","नया मानव उत्तर माँगें","मानव पुनर्मूल्यांकन","AI समय सीमा समाप्त। अनुरोध मानव को भेजा गया।"],"ja":["同じ質問への確認済みの人間の回答に基づきAIが処理","新しい人間の回答を依頼","人間による再評価","AIの処理期限を超過したため人間が対応します。"],"ru":["Обработано ИИ на основе проверенного ответа человека на тот же вопрос","Запросить новый ответ человека","Повторная оценка человеком","Истекло время обработки ИИ. Запрос передан человеку."]};
+for(const language of Object.keys(words)) words[language].push(...reassessmentWords[language]);
+const keys=["title","demo","language","create","question","send","list","refresh","answer","response","empty","success","error","mode","askMode","humanMode","reviewMode","pendingHuman","pendingReview","verified","source","inspect","approve","reject","reviewWarning","asOf","humanHandling","noCredit","aiUnavailable","checkStatus","humanVerified","fallbackTasks","humanSend","requestId","aiProvenance","requestHuman","reassessments","providerTimeout"];
+let lang="fr", mode="ask", questions=[], fallbackTasks=[], reassessmentTasks=[], statusKey="", lastResult=null, currentRequestId=null, currentRequestKind="human-fallback";
 const t=k=>words[lang][keys.indexOf(k)]||words.fr[keys.indexOf(k)];
 const status=k=>{statusKey=k;document.querySelector("#status").textContent=k?t(k):"";};
 async function request(path,body) {
@@ -58,16 +60,27 @@ function renderResult(){
     target.append(textElement("h3",t(lastResult.outcome==="resolved_human"?"humanVerified":"verified")),textElement("p",lastResult.answer),
       textElement("p",t("source")+": "+lastResult.questionId),
       textElement("p",t("asOf")+": "+new Intl.DateTimeFormat(lang,{dateStyle:"medium",timeStyle:"short"}).format(new Date(lastResult.verifiedAt))));
+    if(lastResult.origin==="ai_from_verified_human"){
+      target.append(textElement("p",t("aiProvenance")));
+      const source=lastResult;
+      const askHuman=textButton("requestHuman",async ()=>{
+        askHuman.disabled=true;
+        try{
+          const received=await request("/questionnaire/human-reassessment",{questionId:source.questionId,sourceRevision:source.sourceRevision});
+          lastResult=received;currentRequestId=received.requestId;currentRequestKind="human-reassessment";renderResult();
+        }catch{status("error");askHuman.disabled=false;}
+      });target.append(askHuman);
+    }
   } else {
     const reason=lastResult.reason;
-    target.append(textElement("p",t(reason==="insufficient_credit"||reason==="provider_quota"?"noCredit":reason&&reason!=="no_verified_source"?"aiUnavailable":lastResult.outcome==="pending_verification"?"pendingReview":"pendingHuman")));
+    target.append(textElement("p",t(reason==="provider_timeout"?"providerTimeout":reason==="insufficient_credit"||reason==="provider_quota"?"noCredit":reason&&reason!=="no_verified_source"?"aiUnavailable":lastResult.outcome==="pending_verification"?"pendingReview":"pendingHuman")));
     if(currentRequestId){
       target.append(textElement("p",t("requestId")+": "+currentRequestId));
       const check=textButton("checkStatus",async ()=>{
         check.disabled=true;
         try{
-          const received=await request("/questionnaire/human-fallback/"+encodeURIComponent(currentRequestId));
-          if(received.outcome==="resolved_human") lastResult=received;
+          const received=await request("/questionnaire/"+currentRequestKind+"/"+encodeURIComponent(currentRequestId));
+          if(currentRequestKind==="human-reassessment"||received.outcome==="resolved_human") lastResult=received;
           renderResult();
         }catch{status("error");}finally{check.disabled=false;}
       });target.append(check);
@@ -80,7 +93,7 @@ function render(){
   document.querySelector("#ask-panel").hidden=mode!=="ask";
   document.querySelector("#queue-panel").hidden=mode==="ask";
   const displayed=questions.filter(q=>mode==="human"?q.state==="pending_human":mode==="review"?q.state==="pending_verification":false);
-  if(!displayed.length && (mode!=="human"||!fallbackTasks.length))target.append(textElement("p",t("empty")));
+  if(!displayed.length && (mode!=="human"||!fallbackTasks.length) && !reassessmentTasks.some(task=>task.state===(mode==="human"?"pending_human":"pending_verification")))target.append(textElement("p",t("empty")));
   for(const q of displayed){
     const article=document.createElement("article");article.append(textElement("p",q.text));
     if(mode==="human"){
@@ -115,10 +128,32 @@ function render(){
       article.append(send);target.append(article);
     }
   }
+  const reviews=reassessmentTasks.filter(task=>task.state===(mode==="human"?"pending_human":"pending_verification"));
+  if(mode!=="ask"&&reviews.length){
+    target.append(textElement("h3",t("reassessments")));
+    for(const task of reviews){
+      const article=document.createElement("article");
+      article.append(textElement("p",task.question));
+      const path="/questionnaire/human-reassessment/"+encodeURIComponent(task.requestId);
+      if(mode==="human"){
+        const form=document.createElement("form"),label=textElement("label",t("response")),input=document.createElement("textarea"),button=textElement("button",t("answer"));
+        input.id="reassess-"+task.requestId;label.htmlFor=input.id;input.required=true;input.maxLength=8000;input.rows=2;form.append(label,input,button);
+        form.addEventListener("submit",async e=>{e.preventDefault();button.disabled=true;try{await request(path+"/answer",{text:input.value});await refresh();status("pendingReview");}catch{status("error");}finally{button.disabled=false;}});
+        article.append(form);
+      }else{
+        article.append(textElement("p",task.candidate));
+        const decide=approve=>async ()=>{approveButton.disabled=true;rejectButton.disabled=true;try{await request(path+"/review",{revision:task.revision,approve});await refresh();status("success");}catch{status("error");approveButton.disabled=false;rejectButton.disabled=false;}};
+        const approveButton=textButton("approve",decide(true)),rejectButton=textButton("reject",decide(false));
+        rejectButton.className="secondary";article.append(approveButton,rejectButton);
+      }
+      target.append(article);
+    }
+  }
 }
 async function refresh(){
   if(mode!=="ask"){
     questions=await request("/questionnaire");
+    reassessmentTasks=await request("/questionnaire/human-reassessment");
     if(mode==="human")fallbackTasks=await request("/questionnaire/human-fallback");
   }
   render();
@@ -126,5 +161,5 @@ async function refresh(){
 document.querySelector("#lang").addEventListener("change",e=>{lang=words[e.target.value]?e.target.value:"fr";document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));document.title=t("title");status(statusKey);render();});
 document.querySelector("#mode").addEventListener("change",e=>{mode=e.target.value;status("");render();refresh().catch(()=>status("error"));});
 document.querySelector("#refresh").addEventListener("click",()=>refresh().catch(()=>status("error")));
-document.querySelector("#create").addEventListener("submit",async e=>{e.preventDefault();const button=e.target.querySelector("button"),input=document.querySelector("#text");button.disabled=true;status("");try{lastResult=await request("/questionnaire",{text:input.value,locale:lang});currentRequestId=lastResult.humanRequestId||null;input.value="";renderResult();}catch{lastResult=null;currentRequestId=null;renderResult();status("error");}finally{button.disabled=false;}});
+document.querySelector("#create").addEventListener("submit",async e=>{e.preventDefault();const button=e.target.querySelector("button"),input=document.querySelector("#text");button.disabled=true;status("");try{lastResult=await request("/questionnaire",{text:input.value,locale:lang});currentRequestId=lastResult.humanRequestId||null;currentRequestKind="human-fallback";input.value="";renderResult();}catch{lastResult=null;currentRequestId=null;renderResult();status("error");}finally{button.disabled=false;}});
 render();

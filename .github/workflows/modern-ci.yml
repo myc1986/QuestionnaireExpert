@@ -20,17 +20,17 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/APIQuestionnaireWebExpert
-          ref: b977b93e0cf3f4abc7eb669c5631cfe0fb7eee7e
+          ref: 9571c9b05cde8ab9df9ed3fa89e31211dbc9ca13
           path: APIQuestionnaireWebExpert
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/APIWebServiceSystemExpertCSharp
-          ref: 20584655e252061d1e6b87ce5d7d9cc5bef37943
+          ref: b866d3400412e3f86ea478a71f8036d36885421d
           path: APIWebServiceSystemExpertCSharp
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/ProjetWCF_SystemExpertWebService
-          ref: 97e06ebbe41a6f6fecabc0b6f5cb56aa3d4b4069
+          ref: cdad5527b6d5717510c2e55e1d0fbef9050f30ac
           path: ProjetWCF_SystemExpertWebService
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
@@ -58,17 +58,17 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/APIQuestionnaireWebExpert
-          ref: b977b93e0cf3f4abc7eb669c5631cfe0fb7eee7e
+          ref: 9571c9b05cde8ab9df9ed3fa89e31211dbc9ca13
           path: APIQuestionnaireWebExpert
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/APIWebServiceSystemExpertCSharp
-          ref: 20584655e252061d1e6b87ce5d7d9cc5bef37943
+          ref: b866d3400412e3f86ea478a71f8036d36885421d
           path: APIWebServiceSystemExpertCSharp
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/ProjetWCF_SystemExpertWebService
-          ref: 97e06ebbe41a6f6fecabc0b6f5cb56aa3d4b4069
+          ref: cdad5527b6d5717510c2e55e1d0fbef9050f30ac
           path: ProjetWCF_SystemExpertWebService
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
@@ -111,17 +111,17 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/APIQuestionnaireWebExpert
-          ref: b977b93e0cf3f4abc7eb669c5631cfe0fb7eee7e
+          ref: 9571c9b05cde8ab9df9ed3fa89e31211dbc9ca13
           path: APIQuestionnaireWebExpert
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/APIWebServiceSystemExpertCSharp
-          ref: 20584655e252061d1e6b87ce5d7d9cc5bef37943
+          ref: b866d3400412e3f86ea478a71f8036d36885421d
           path: APIWebServiceSystemExpertCSharp
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: myc1986/ProjetWCF_SystemExpertWebService
-          ref: 97e06ebbe41a6f6fecabc0b6f5cb56aa3d4b4069
+          ref: cdad5527b6d5717510c2e55e1d0fbef9050f30ac
           path: ProjetWCF_SystemExpertWebService
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:

@@ -12,7 +12,7 @@ builder.WebHost.ConfigureKestrel(options =>
 builder.Services.AddHttpClient<ExpertClient>(client =>
 {
     client.BaseAddress = new Uri("http://127.0.0.1:5080/");
-    client.Timeout = TimeSpan.FromSeconds(10);
+    client.Timeout = TimeSpan.FromSeconds(15);
 });
 builder.Services.AddProblemDetails();
 var app = builder.Build();
@@ -50,6 +50,16 @@ app.MapGet("/questionnaire/human-fallback/{id:guid}", async (Guid id, ExpertClie
     await Proxy(async () => { var outcome = await client.GetHumanFallbackAsync(id, ct); return outcome is null ? Results.NotFound() : Results.Ok(outcome); }));
 app.MapPost("/questionnaire/human-fallback/{id:guid}/resolve", async (Guid id, ResolveHumanFallback request, ExpertClient client, CancellationToken ct) =>
     await Proxy(async () => { await client.ResolveHumanFallbackAsync(id, request.Revision, ct); return Results.NoContent(); }));
+app.MapPost("/questionnaire/human-reassessment", async (RequestHumanReassessment request, ExpertClient client, CancellationToken ct) =>
+    await Proxy(async () => Results.Ok(await client.RequestHumanReassessmentAsync(request.QuestionId, request.SourceRevision, ct))));
+app.MapGet("/questionnaire/human-reassessment", async (ExpertClient client, CancellationToken ct) =>
+    await Proxy(async () => Results.Ok(await client.ListHumanReassessmentsAsync(ct))));
+app.MapGet("/questionnaire/human-reassessment/{id:guid}", async (Guid id, ExpertClient client, CancellationToken ct) =>
+    await Proxy(async () => { var result = await client.GetHumanReassessmentAsync(id, ct); return result is null ? Results.NotFound() : Results.Ok(result); }));
+app.MapPost("/questionnaire/human-reassessment/{id:guid}/answer", async (Guid id, AddAnswer request, ExpertClient client, CancellationToken ct) =>
+    await Proxy(async () => { await client.AnswerHumanReassessmentAsync(id, request.Text, ct); return Results.NoContent(); }));
+app.MapPost("/questionnaire/human-reassessment/{id:guid}/review", async (Guid id, ReviewDecision request, ExpertClient client, CancellationToken ct) =>
+    await Proxy(async () => { await client.ReviewHumanReassessmentAsync(id, request.Revision, request.Approve, ct); return Results.NoContent(); }));
 app.Run();
 
 static async Task<IResult> Proxy(Func<Task<IResult>> work)
