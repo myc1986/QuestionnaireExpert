@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 4,
+  "stage": "local-hybrid-llm-human-reassessment-demo",
+  "sdk": "11.0.101",
+  "components": [
+    {
+      "repository": "myc1986/APIQuestionnaireWebExpert",
+      "role": "domain",
+      "revision": "9571c9b05cde8ab9df9ed3fa89e31211dbc9ca13"
+    },
+    {
+      "repository": "myc1986/APIWebServiceSystemExpertCSharp",
+      "role": "http-contract-sdk",
+      "revision": "b866d3400412e3f86ea478a71f8036d36885421d"
+    },
+    {
+      "repository": "myc1986/ProjetWCF_SystemExpertWebService",
+      "role": "local-api",
+      "revision": "42fd21c66bec58d9c8d873b675bd912b40f7e813"
+    },
+    {
+      "repository": "myc1986/QuestionnaireExpert",
+      "role": "web-questionnaire",
+      "revisionPolicy": "current CI checkout"
+    }
+  ],
+  "notes": "Catalogue LLM qualifié, budget zéro par défaut, secours humain et base durable configurable; LLM simulé uniquement dans CI."
+}
