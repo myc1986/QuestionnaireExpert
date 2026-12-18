@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "stage": "local-demonstration",
+  "sdk": "11.0.101",
+  "components": [
+    {
+      "repository": "myc1986/APIQuestionnaireWebExpert",
+      "role": "domain",
+      "revision": "bbbd91b2a96750eb3791c5c45a48e4a37425dbda"
+    },
+    {
+      "repository": "myc1986/APIWebServiceSystemExpertCSharp",
+      "role": "http-contract-sdk",
+      "revision": "4d5e84e28bf345843e428917a33266e87aaf7b73"
+    },
+    {
+      "repository": "myc1986/ProjetWCF_SystemExpertWebService",
+      "role": "local-api",
+      "revision": "6c069699e7603490bf1fddaa81e1211d93b1d54d"
+    },
+    {
+      "repository": "myc1986/QuestionnaireExpert",
+      "role": "web-questionnaire",
+      "revision": "865812fee592bd3c412c34bd9b8994e64c63f8b4"
+    }
+  ],
+  "notes": "Révisions de la première tranche intégrée; manifeste préparatoire au dépôt central; pas de release de production."
+}
